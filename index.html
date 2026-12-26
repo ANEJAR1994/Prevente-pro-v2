@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PreVente Pro</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    :root { --p: #1546a0; --s: #16a34a; --d: #dc2626; --w: #d97706; --bg: #f1f5f9; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Tahoma, Arial, sans-serif; }
+    body { background: var(--bg); color: #1e293b; padding-top: env(safe-area-inset-top); padding-bottom: 115px; }
+    .header { background: var(--p); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 99; }
+    .lang-btn { background: rgba(255,255,255,0.2); color: #fff; border: 1.5px solid #fff; padding: 7px 16px; border-radius: 8px; font-weight: bold; font-size: 0.95rem; cursor: pointer; }
+    .container { padding: 12px; max-width: 600px; margin: auto; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .card { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid #cbd5e1; }
+    .input { width: 100%; padding: 11px; border: 1px solid #cbd5e1; border-radius: 9px; margin-bottom: 10px; font-size: 0.95rem; }
+    .cat-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; scrollbar-width: none; }
+    .cat-bar::-webkit-scrollbar { display: none; }
+    .cat-chip { background: #fff; border: 1.5px solid #cbd5e1; padding: 8px 16px; border-radius: 20px; font-size: 0.9rem; font-weight: bold; white-space: nowrap; cursor: pointer; }
+    .cat-chip.active { background: var(--p); color: #fff; border-color: var(--p); }
+
+    /* تصميم بطاقة الكتالوج بحال الصورة مع الحفاظ على اللون الأصلي */
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .prod-card {
+      background: #fff; border: 2px solid var(--p); border-radius: 16px; padding: 10px;
+      display: flex; flex-direction: column; justify-content: space-between;
+      position: relative; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .prod-img-box {
+      width: 100%; height: 155px; background: #fff; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 8px;
+      overflow: hidden; border-bottom: 1px solid #e2e8f0; padding: 4px;
+    }
+    .prod-img { width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+    .prod-no-img { font-size: 2.8rem; color: #cbd5e1; }
+    .prod-info { text-align: center; margin-bottom: 8px; }
+    .prod-cat-lbl { font-size: 0.78rem; color: #64748b; text-transform: uppercase; margin-bottom: 2px; }
+    .prod-name-lbl { font-size: 0.98rem; font-weight: bold; color: #0f172a; line-height: 1.25; margin-bottom: 4px; min-height: 2.4em; display: flex; align-items: center; justify-content: center; }
+    .prod-price-lbl { font-size: 1.15rem; font-weight: 800; color: var(--p); }
+
+    /* أزرار + و - داخل البطاقة */
+    .card-qty-box {
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 4px; margin-bottom: 8px; background: #fff;
+    }
+    .c-qty-btn {
+      width: 36px; height: 34px; border: none; border-radius: 9px; font-size: 1.25rem;
+      font-weight: bold; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .c-qty-minus { background: #1e293b; }
+    .c-qty-plus { background: var(--p); }
+    .c-qty-val { font-weight: bold; font-size: 1.05rem; color: #0f172a; min-width: 24px; text-align: center; }
+
+    .card-share-btn {
+      width: 100%; background: #eff6ff; color: var(--p); border: 1px solid #bfdbfe; border-radius: 10px;
+      padding: 8px; font-size: 0.88rem; font-weight: bold; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f1f5f9; gap: 8px; }
+    .qty-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .qty-btn { width: 38px; height: 38px; border: none; border-radius: 9px; font-size: 1.35rem; font-weight: bold; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.12); }
+    .qty-minus { background: var(--d); }
+    .qty-plus { background: var(--s); }
+    .qty-num { font-weight: bold; font-size: 1.05rem; min-width: 24px; text-align: center; color: #0f172a; }
+    .btn { width: 100%; padding: 13px; border: none; border-radius: 9px; font-weight: bold; color: #fff; font-size: 0.95rem; cursor: pointer; }
+    .btn-s { background: var(--s); } .btn-p { background: var(--p); } .btn-d { background: var(--d); } .btn-w { background: var(--w); } .btn-k { background: #334155; }
+    .btn-sm { width: auto; padding: 8px 12px; font-size: 0.85rem; }
+    .tot-box { background: #eff6ff; padding: 12px; border-radius: 9px; display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; color: var(--p); font-size: 1.05rem; }
+    .badge { padding: 4px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: bold; color: #fff; }
+    .badge-paid { background: var(--s); } .badge-cred { background: var(--w); }
+    .rec-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    .rec-table th { background: #eff6ff; color: var(--p); padding: 8px 4px; border-bottom: 2px solid #bfdbfe; text-align: center; }
+    .rec-table td { padding: 8px 4px; border-bottom: 1px solid #f1f5f9; text-align: center; }
+    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 2px solid #cbd5e1; display: flex; padding: 8px 2px 10px; z-index: 99; box-shadow: 0 -3px 10px rgba(0,0,0,0.1); padding-bottom: env(safe-area-inset-bottom); }
+    .nav button { flex: 1; background: none; border: none; color: #64748b; font-weight: 800; font-size: 0.95rem; padding: 8px 2px; border-radius: 10px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.1; }
+    .nav button .ico { font-size: 1.45rem; }
+    .nav button.active { color: var(--p); background: #eff6ff; }
+    .img-modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); z-index: 9999; align-items: center; justify-content: center; flex-direction: column; padding: 16px; }
+    .img-modal.open { display: flex; }
+    .img-modal img { max-width: 95%; max-height: 75vh; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); background: #fff; object-fit: contain; }
+    .img-modal-title { color: #fff; font-size: 1.2rem; font-weight: bold; margin-top: 14px; text-align: center; }
+    .img-modal-close { position: absolute; top: 18px; right: 18px; background: var(--d); color: #fff; border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 1.3rem; font-weight: bold; cursor: pointer; }
+    #a4-wrap { position: fixed; left: -9999px; top: 0; }
+    #a4 { width: 794px; padding: 35px 40px; background: #fff; color: #000; font-family: Tahoma, Arial, sans-serif; }
+    .a4-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #1546a0; padding-bottom: 15px; margin-bottom: 18px; }
+    .a4-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 12px 16px; margin-bottom: 18px; display: flex; justify-content: space-between; font-size: 0.95rem; line-height: 1.6; }
+    #a4 table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+    #a4 th { background: #1546a0 !important; color: #fff !important; border: 1px solid #1546a0; padding: 11px 8px; font-size: 0.95rem; }
+    #a4 td { border: 1px solid #cbd5e1; padding: 9px 8px; text-align: center; font-size: 0.95rem; }
+    .a4-tot-wrap { display: flex; justify-content: flex-end; margin-top: 15px; }
+    .a4-tot-box { width: 280px; border: 2px solid #1546a0; border-radius: 8px; overflow: hidden; }
+    .a4-tot-row { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; font-weight: bold; }
+    .a4-tot-row.grand { background: #1546a0 !important; color: #fff !important; font-size: 1.1rem; border-bottom: none; }
+    @page { size: A4; margin: 10mm; }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body * { visibility: hidden; }
+      #a4-wrap, #a4-wrap * { visibility: visible; }
+      #a4-wrap { position: absolute; left: 0; top: 0; width: 100%; }
+      #a4 { width: 100%; padding: 10px; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h3 id="hTitle">📦 كتالوج المبيعات</h3>
+    <button type="button" class="lang-btn" id="langBtn">FR</button>
+  </div>
+
+  <div class="container">
+    <div id="v-cat" class="view active">
+      <input type="text" id="search" class="input" placeholder="🔍 بحث عن منتج..." />
+      <div id="catBar" class="cat-bar"></div>
+      <div id="prodGrid" class="grid"></div>
+      <div class="card">
+        <h4 id="tCartTitle" style="margin-bottom:8px;">🛒 الفاتورة الحالية</h4>
+        <div id="cartList"></div>
+        <select id="clientSelect" class="input" style="margin-top:8px;"></select>
+        <input type="text" id="client" class="input" placeholder="اسم الزبون (اختياري أو جديد)" />
+        <select id="payMode" class="input">
+          <option value="paid" id="optPaid">💵 خالص (نقداً)</option>
+          <option value="credit" id="optCred">💳 كريدي (دين)</option>
+        </select>
+        <div class="tot-box"><span id="tTotalLbl">المجموع:</span><span id="totVal">DH 0.00</span></div>
+        <button type="button" class="btn btn-s" id="saveBtn">✅ تأكيد وحفظ الفاتورة</button>
+      </div>
+    </div>
+
+    <div id="v-inv" class="view"><div id="invList"></div></div>
+
+    <div id="v-cli" class="view">
+      <div class="card">
+        <h4 id="tAddCliTitle" style="margin-bottom:10px;">👥 إضافة زبون جديد</h4>
+        <input type="text" id="cName" class="input" placeholder="اسم الزبون الكامل" />
+        <input type="tel" id="cPhone" class="input" placeholder="رقم واتساب (مثلاً: 0612345678)" />
+        <input type="text" id="cCity" class="input" placeholder="العنوان / الحي (اختياري)" />
+        <button type="button" class="btn btn-p" id="addCliBtn">💾 حفظ الزبون</button>
+      </div>
+      <div class="card" id="cliList"></div>
+    </div>
+
+    <div id="v-cred" class="view">
+      <div class="card">
+        <div class="tot-box" style="background:#fffbeb;color:#b45309;margin-bottom:0;">
+          <span id="tTotCredLbl">💳 مجموع الكريدي:</span><span id="totCredVal">DH 0.00</span>
+        </div>
+      </div>
+      <div id="credList"></div>
+    </div>
+
+    <div id="v-rec" class="view">
+      <div class="card">
+        <input type="date" id="recDate" class="input" />
+        <div class="tot-box"><span id="tDaySalesLbl">مبيعات اليوم:</span><span id="daySales">DH 0.00</span></div>
+        <div class="tot-box"><span id="tAllSalesLbl">إجمالي المبيعات:</span><span id="allSales">DH 0.00</span></div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button type="button" class="btn btn-s btn-sm" style="flex:1;" id="recWaBtn">📲 واتساب</button>
+          <button type="button" class="btn btn-k btn-sm" style="flex:1;" id="recImgBtn">🖼️ صورة A4</button>
+          <button type="button" class="btn btn-p btn-sm" style="flex:1;" id="recPrBtn">🖨️ طباعة A4</button>
+        </div>
+      </div>
+      <div class="card">
+        <h4 id="tRecDetailsTitle" style="margin-bottom:8px;">📦 تفاصيل المبيعات اليومية</h4>
+        <table class="rec-table">
+          <thead>
+            <tr>
+              <th id="thProd">المنتوج</th>
+              <th id="thPrice">الثمن</th>
+              <th id="thQty">العدد</th>
+              <th id="thTot">المجموع</th>
+            </tr>
+          </thead>
+          <tbody id="recProds"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="v-set" class="view">
+      <div class="card">
+        <h4 id="tSetProdTitle" style="margin-bottom:10px;">➕ إضافة / تعديل منتج</h4>
+        <input type="hidden" id="editId" value="" />
+        <input type="text" id="shopInp" class="input" placeholder="اسم المحل / الشركة" />
+        <input type="text" id="pCat" class="input" placeholder="المجموعة (Risi, Dulcesol...)" />
+        <input type="text" id="pName" class="input" placeholder="اسم المنتج" />
+        <input type="number" id="pPrice" class="input" placeholder="الثمن (DH)" step="0.01" />
+        <input type="file" id="pImg" accept="image/*" class="input" />
+        <button type="button" class="btn btn-p" id="addBtn">💾 حفظ المنتج</button>
+        <button type="button" class="btn btn-k" id="cancelEditBtn" style="display:none;margin-top:6px;">❌ إلغاء التعديل</button>
+      </div>
+      <div class="card" id="setProds"></div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button type="button" class="active" data-v="v-cat"><span class="ico">🛍️</span><span id="navCat">الكتالوج</span></button>
+    <button type="button" data-v="v-inv"><span class="ico">🧾</span><span id="navInv">الفواتير</span></button>
+    <button type="button" data-v="v-cli"><span class="ico">👥</span><span id="navCli">الزبناء</span></button>
+    <button type="button" data-v="v-cred"><span class="ico">💳</span><span id="navCred">الكريدي</span></button>
+    <button type="button" data-v="v-rec"><span class="ico">📊</span><span id="navRec">Récap</span></button>
+    <button type="button" data-v="v-set"><span class="ico">⚙️</span><span id="navSet">الإعدادات</span></button>
+  </div>
+
+  <div id="imgModal" class="img-modal">
+    <button type="button" class="img-modal-close" id="closeModalBtn">✕</button>
+    <img id="modalImg" src="" alt="" />
+    <div id="modalTitle" class="img-modal-title"></div>
+  </div>
+
+  <div id="a4-wrap"><div id="a4"></div></div>
+
+  <script>
+    var lang = localStorage.getItem("pv_lang") || "ar";
+    var shop = localStorage.getItem("pv_shop") || "PreVente Pro";
+    var selCat = "ALL";
+    var curView = "v-cat";
+    var prods = JSON.parse(localStorage.getItem("pv_prods") || '[{"id":1,"cat":"عام","name":"منتج 1","price":10,"img":""}]');
+    var invs = JSON.parse(localStorage.getItem("pv_invs") || "[]");
+    var clients = JSON.parse(localStorage.getItem("pv_clients") || "[]");
+    var cart = [];
+
+    var I18N = {
+      ar: {
+        titles: { "v-cat": "📦 كتالوج المبيعات", "v-inv": "🧾 سجل الفواتير", "v-cli": "👥 لائحة الزبناء", "v-cred": "💳 تتبع الكريدي", "v-rec": "📊 ملخص المبيعات", "v-set": "⚙️ إعدادات المنتجات" },
+        navCat: "الكتالوج", navInv: "الفواتير", navCli: "الزبناء", navCred: "الكريدي", navRec: "Récap", navSet: "الإعدادات",
+        searchPh: "🔍 بحث عن منتج...", cartTitle: "🛒 الفاتورة الحالية", selCli: "-- اختر زبون من اللائحة --",
+        cliPh: "اسم الزبون (اختياري أو جديد)", optPaid: "💵 خالص (نقداً)", optCred: "💳 كريدي (دين)",
+        totalLbl: "المجموع:", saveBtn: "✅ تأكيد وحفظ الفاتورة",
+        addCliTitle: "👥 إضافة زبون جديد", cNamePh: "اسم الزبون الكامل", cPhonePh: "رقم واتساب (مثلاً: 0612345678)", cCityPh: "العنوان / الحي (اختياري)", addCliBtn: "💾 حفظ الزبون",
+        totCredLbl: "💳 مجموع الكريدي:", daySalesLbl: "مبيعات اليوم:", allSalesLbl: "إجمالي المبيعات:",
+        recWa: "📲 واتساب", recImg: "🖼️ صورة A4", recPr: "🖨️ طباعة A4", recDetails: "📦 تفاصيل المبيعات اليومية",
+        thProd: "المنتوج", thPrice: "الثمن", thQty: "العدد", thTot: "المجموع",
+        setProdTitle: "➕ إضافة / تعديل منتج", shopPh: "اسم المحل / الشركة", pCatPh: "المجموعة (Risi, Dulcesol...)", pNamePh: "اسم المنتج", pPricePh: "الثمن (DH)",
+        addBtn: "💾 حفظ المنتج", updateBtn: "🔄 تحديث المنتج", cancelEditBtn: "❌ إلغاء التعديل",
+        allCat: "الكل", emptyCart: "السلة فارغة", passClient: "زبون عابر", paidBadge: "خالص", remBadge: "باقي: ",
+        noPhone: "بدون هاتف", payBtn: "💵 تسجيل دفعة", remindBtn: "📲 تذكير", paidLabel: "المدفوع: ", shareBtn: "📤 مشاركة",
+        alertEmptyCart: "السلة فارغة!", alertNeedCliCred: "المرجو إدخال أو اختيار اسم الزبون للكريدي!", alertInvSaved: "تم حفظ الفاتورة بنجاح!",
+        alertNeedCliName: "المرجو إدخال اسم الزبون!", alertCliSaved: "تم حفظ الزبون بنجاح!", alertNeedProd: "المرجو إدخال اسم وثمن صحيح!",
+        confirmDelCli: "حذف الزبون؟", confirmDelInv: "تأكيد حذف الفاتورة؟", confirmDelProd: "حذف هذا المنتج؟",
+        promptPay: "شحال خلص ", noSales: "لا توجد مبيعات"
+      },
+      fr: {
+        titles: { "v-cat": "📦 Catalogue Ventes", "v-inv": "🧾 Historique Factures", "v-cli": "👥 Liste Clients", "v-cred": "💳 Suivi Crédits", "v-rec": "📊 Récapitulatif", "v-set": "⚙️ Paramètres Produits" },
+        navCat: "Catalogue", navInv: "Factures", navCli: "Clients", navCred: "Crédit", navRec: "Récap", navSet: "Réglages",
+        searchPh: "🔍 Rechercher un produit...", cartTitle: "🛒 Facture Actuelle", selCli: "-- Choisir un client --",
+        cliPh: "Nom du client (optionnel ou nouveau)", optPaid: "💵 Payé (Espèces)", optCred: "💳 Crédit (Dette)",
+        totalLbl: "Total :", saveBtn: "✅ Valider et Enregistrer",
+        addCliTitle: "👥 Ajouter un client", cNamePh: "Nom complet du client", cPhonePh: "Numéro WhatsApp (ex: 0612345678)", cCityPh: "Adresse / Quartier (optionnel)", addCliBtn: "💾 Enregistrer Client",
+        totCredLbl: "💳 Total Crédits :", daySalesLbl: "Ventes du jour :", allSalesLbl: "Total général :",
+        recWa: "📲 WhatsApp", recImg: "🖼️ Image A4", recPr: "🖨️ Imprimer A4", recDetails: "📦 Détails des ventes du jour",
+        thProd: "Produit", thPrice: "Prix", thQty: "Qté", thTot: "Total",
+        setProdTitle: "➕ Ajouter / Modifier produit", shopPh: "Nom du magasin / Société", pCatPh: "Catégorie (Risi, Dulcesol...)", pNamePh: "Nom du produit", pPricePh: "Prix (DH)",
+        addBtn: "💾 Enregistrer Produit", updateBtn: "🔄 Mettre à jour", cancelEditBtn: "❌ Annuler",
+        allCat: "Tout", emptyCart: "Panier vide", passClient: "Client de passage", paidBadge: "Payé", remBadge: "Reste : ",
+        noPhone: "Sans téléphone", payBtn: "💵 Paiement", remindBtn: "📲 Rappel", paidLabel: "Payé : ", shareBtn: "📤 Partager",
+        alertEmptyCart: "Le panier est vide !", alertNeedCliCred: "Veuillez choisir ou saisir un client pour le crédit !", alertInvSaved: "Facture enregistrée avec succès !",
+        alertNeedCliName: "Veuillez saisir le nom du client !", alertCliSaved: "Client enregistré avec succès !", alertNeedProd: "Veuillez saisir un nom et un prix valides !",
+        confirmDelCli: "Supprimer ce client ?", confirmDelInv: "Supprimer cette facture ?", confirmDelProd: "Supprimer ce produit ?",
+        promptPay: "Montant payé par ", noSales: "Aucune vente"
+      }
+    };
+
+    function t(key) { return I18N[lang][key] || key; }
+    function $(id) { return document.getElementById(id); }
+
+    function save() {
+      localStorage.setItem("pv_prods", JSON.stringify(prods));
+      localStorage.setItem("pv_invs", JSON.stringify(invs));
+      localStorage.setItem("pv_clients", JSON.stringify(clients));
+    }
+
+    function todayISO(ts) {
+      var d = ts ? new Date(ts) : new Date();
+      return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    }
+
+    function formatPhone(ph) {
+      if (!ph) return "";
+      var clean = String(ph).replace(/[^0-9]/g, "");
+      if (clean.indexOf("0") === 0) clean = "212" + clean.slice(1);
+      return clean;
+    }
+
+    function openWA(text, phone) {
+      var p = formatPhone(phone);
+      var msg = encodeURIComponent(text);
+      var base = "https://" + "wa.me/";
+      var url = p ? (base + p + "?text=" + msg) : (base + "?text=" + msg);
+      var win = window.open(url, "_blank");
+      if (!win) { window.location.href = url; }
+    }
+
+    function openImgModal(src, title) {
+      $("modalImg").src = src;
+      $("modalTitle").textContent = title;
+      $("imgModal").classList.add("open");
+    }
+    $("closeModalBtn").onclick = function() { $("imgModal").classList.remove("open"); };
+    $("imgModal").onclick = function(e) { if (e.target === $("imgModal")) $("imgModal").classList.remove("open"); };
+
+    function applyLang() {
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      $("langBtn").textContent = lang === "ar" ? "FR" : "AR";
+      $("hTitle").textContent = I18N[lang].titles[curView];
+      $("navCat").textContent = t("navCat"); $("navInv").textContent = t("navInv");
+      $("navCli").textContent = t("navCli"); $("navCred").textContent = t("navCred");
+      $("navRec").textContent = t("navRec"); $("navSet").textContent = t("navSet");
+      $("search").placeholder = t("searchPh"); $("tCartTitle").textContent = t("cartTitle");
+      $("client").placeholder = t("cliPh"); $("optPaid").textContent = t("optPaid");
+      $("optCred").textContent = t("optCred"); $("tTotalLbl").textContent = t("totalLbl");
+      $("saveBtn").textContent = t("saveBtn"); $("tAddCliTitle").textContent = t("addCliTitle");
+      $("cName").placeholder = t("cNamePh"); $("cPhone").placeholder = t("cPhonePh");
+      $("cCity").placeholder = t("cCityPh"); $("addCliBtn").textContent = t("addCliBtn");
+      $("tTotCredLbl").textContent = t("totCredLbl"); $("tDaySalesLbl").textContent = t("daySalesLbl");
+      $("tAllSalesLbl").textContent = t("allSalesLbl"); $("recWaBtn").textContent = t("recWa");
+      $("recImgBtn").textContent = t("recImg"); $("recPrBtn").textContent = t("recPr");
+      $("tRecDetailsTitle").textContent = t("recDetails"); $("thProd").textContent = t("thProd");
+      $("thPrice").textContent = t("thPrice"); $("thQty").textContent = t("thQty");
+      $("thTot").textContent = t("thTot"); $("tSetProdTitle").textContent = t("setProdTitle");
+      $("shopInp").placeholder = t("shopPh"); $("pCat").placeholder = t("pCatPh");
+      $("pName").placeholder = t("pNamePh"); $("pPrice").placeholder = t("pPricePh");
+      $("addBtn").textContent = $("editId").value ? t("updateBtn") : t("addBtn");
+      $("cancelEditBtn").textContent = t("cancelEditBtn");
+      renderCats(); renderProds(); renderCart(); renderClients();
+      renderInvs(); renderCredit(); renderRecap(); renderSet();
+    }
+
+    $("shopInp").value = shop;
+    $("shopInp").oninput = function() { shop = this.value || "PreVente Pro"; localStorage.setItem("pv_shop", shop); };
+    $("recDate").value = todayISO();
+    $("recDate").onchange = renderRecap;
+
+    function renderClients() {
+      var sel = $("clientSelect"); var oldVal = sel.value;
+      sel.innerHTML = '<option value="">' + t("selCli") + '</option>';
+      var list = $("cliList"); list.innerHTML = "";
+      clients.forEach(function(c) {
+        var opt = document.createElement("option"); opt.value = c.id;
+        opt.textContent = c.name + (c.phone ? " (" + c.phone + ")" : "");
+        sel.appendChild(opt);
+        var r = document.createElement("div"); r.className = "row";
+        var info = document.createElement("div");
+        var b = document.createElement("strong"); b.textContent = "👤 " + c.name;
+        var sub = document.createElement("div"); sub.style.fontSize = "0.82rem"; sub.style.color = "#64748b";
+        sub.textContent = (c.phone || t("noPhone")) + (c.city ? " • " + c.city : "");
+        info.appendChild(b); info.appendChild(sub);
+        var acts = document.createElement("div"); acts.style.display = "flex"; acts.style.gap = "5px";
+        if (c.phone) {
+          var wb = document.createElement("button"); wb.type = "button"; wb.className = "btn btn-s btn-sm"; wb.textContent = "📲";
+          wb.onclick = function() { openWA("السلام عليكم *" + c.name + "*، معك *" + shop + "*", c.phone); };
+          acts.appendChild(wb);
+        }
+        var dl = document.createElement("button"); dl.type = "button"; dl.className = "btn btn-d btn-sm"; dl.textContent = "🗑️";
+        dl.onclick = function() { if (confirm(t("confirmDelCli"))) { clients = clients.filter(function(x) { return x.id !== c.id; }); save(); renderClients(); } };
+        acts.appendChild(dl); r.appendChild(info); r.appendChild(acts); list.appendChild(r);
+      });
+      sel.value = oldVal;
+    }
+
+    $("clientSelect").onchange = function() {
+      var cid = this.value; if (!cid) return;
+      var found = clients.find(function(x) { return String(x.id) === String(cid); });
+      if (found) $("client").value = found.name;
+    };
+
+    $("addCliBtn").onclick = function() {
+      var n = $("cName").value.trim(), ph = $("cPhone").value.trim(), ct = $("cCity").value.trim();
+      if (!n) return alert(t("alertNeedCliName"));
+      clients.push({ id: Date.now(), name: n, phone: ph, city: ct });
+      save(); $("cName").value = ""; $("cPhone").value = ""; $("cCity").value = "";
+      renderClients(); alert(t("alertCliSaved"));
+    };
+
+    function renderCats() {
+      var bar = $("catBar"); bar.innerHTML = "";
+      var cats = ["ALL"];
+      prods.forEach(function(p) { var c = p.cat || "عام"; if (cats.indexOf(c) === -1) cats.push(c); });
+      cats.forEach(function(c) {
+        var b = document.createElement("button"); b.type = "button";
+        b.className = "cat-chip" + (selCat === c ? " active" : "");
+        b.textContent = c === "ALL" ? t("allCat") : c;
+        b.onclick = function() { selCat = c; renderCats(); renderProds(); };
+        bar.appendChild(b);
+      });
+    }
+
+    function updateProdQty(p, delta) {
+      var idx = cart.findIndex(function(x) { return x.id === p.id; });
+      if (idx > -1) {
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      } else if (delta > 0) {
+        cart.push({ id: p.id, name: p.name, price: Number(p.price), img: p.img || "", qty: delta });
+      }
+      renderProds();
+      renderCart();
+    }
+
+    function renderProds() {
+      var g = $("prodGrid"); g.innerHTML = "";
+      var q = $("search").value.toLowerCase();
+      prods.forEach(function(p) {
+        if ((selCat !== "ALL" && (p.cat || "عام") !== selCat) || p.name.toLowerCase().indexOf(q) === -1) return;
+        var inCart = cart.find(function(x) { return x.id === p.id; });
+        var curQty = inCart ? inCart.qty : 0;
+
+        var d = document.createElement("div"); d.className = "prod-card";
+
+        var imgBox = document.createElement("div"); imgBox.className = "prod-img-box";
+        if (p.img) {
+          var im = document.createElement("img"); im.className = "prod-img"; im.src = p.img;
+          im.onclick = function(e) { e.stopPropagation(); openImgModal(p.img, p.name + " — DH " + Number(p.price).toFixed(2)); };
+          imgBox.appendChild(im);
+        } else {
+          var noIm = document.createElement("div"); noIm.className = "prod-no-img"; noIm.textContent = "📦";
+          imgBox.appendChild(noIm);
+        }
+        d.appendChild(imgBox);
+
+        var info = document.createElement("div"); info.className = "prod-info";
+        var catLbl = document.createElement("div"); catLbl.className = "prod-cat-lbl"; catLbl.textContent = p.cat || "";
+        var nameLbl = document.createElement("div"); nameLbl.className = "prod-name-lbl"; nameLbl.textContent = p.name;
+        var priceLbl = document.createElement("div"); priceLbl.className = "prod-price-lbl"; priceLbl.textContent = Number(p.price).toFixed(2) + " DH";
+        info.appendChild(catLbl); info.appendChild(nameLbl); info.appendChild(priceLbl);
+        d.appendChild(info);
+
+        var qBox = document.createElement("div"); qBox.className = "card-qty-box";
+        var btnMinus = document.createElement("button"); btnMinus.type = "button"; btnMinus.className = "c-qty-btn c-qty-minus"; btnMinus.textContent = "−";
+        btnMinus.onclick = function() { updateProdQty(p, -1); };
+        var qVal = document.createElement("span"); qVal.className = "c-qty-val"; qVal.textContent = curQty;
+        var btnPlus = document.createElement("button"); btnPlus.type = "button"; btnPlus.className = "c-qty-btn c-qty-plus"; btnPlus.textContent = "+";
+        btnPlus.onclick = function() { updateProdQty(p, 1); };
+        qBox.appendChild(btnMinus); qBox.appendChild(qVal); qBox.appendChild(btnPlus);
+        d.appendChild(qBox);
+
+        var shBtn = document.createElement("button"); shBtn.type = "button"; shBtn.className = "card-share-btn";
+        shBtn.textContent = t("shareBtn");
+        shBtn.onclick = function() {
+          openWA("📦 *" + p.name + "* (" + (p.cat || "") + ")\n💰 الثمن: *" + Number(p.price).toFixed(2) + " DH*\n🏪 *" + shop + "*", "");
+        };
+        d.appendChild(shBtn);
+
+        g.appendChild(d);
+      });
+    }
+
+    function renderCart() {
+      var l = $("cartList"); l.innerHTML = ""; var tot = 0;
+      if (!cart.length) {
+        var emp = document.createElement("div"); emp.style.color = "#94a3b8"; emp.style.textAlign = "center"; emp.style.padding = "8px";
+        emp.textContent = t("emptyCart"); l.appendChild(emp);
+      }
+      cart.forEach(function(it, idx) {
+        tot += it.price * it.qty;
+        var r = document.createElement("div"); r.className = "row";
+        var s = document.createElement("div"); s.style.fontWeight = "bold"; s.style.fontSize = "0.95rem";
+        s.textContent = it.name + " (" + it.qty + " × " + it.price.toFixed(2) + ")";
+        var box = document.createElement("div"); box.className = "qty-controls";
+        var m = document.createElement("button"); m.type = "button"; m.className = "qty-btn qty-minus"; m.textContent = "−";
+        m.onclick = function() { it.qty--; if (it.qty <= 0) cart.splice(idx, 1); renderProds(); renderCart(); };
+        var qNum = document.createElement("span"); qNum.className = "qty-num"; qNum.textContent = it.qty;
+        var pl = document.createElement("button"); pl.type = "button"; pl.className = "qty-btn qty-plus"; pl.textContent = "+";
+        pl.onclick = function() { it.qty++; renderProds(); renderCart(); };
+        box.appendChild(m); box.appendChild(qNum); box.appendChild(pl);
+        r.appendChild(s); r.appendChild(box); l.appendChild(r);
+      });
+      $("totVal").textContent = "DH " + tot.toFixed(2);
+    }
+
+    $("saveBtn").onclick = function() {
+      if (!cart.length) return alert(t("alertEmptyCart"));
+      var cname = $("client").value.trim();
+      var cid = $("clientSelect").value;
+      var mode = $("payMode").value;
+      if (mode === "credit" && !cname) return alert(t("alertNeedCliCred"));
+      if (!cname) cname = t("passClient");
+      var foundCli = clients.find(function(x) { return String(x.id) === String(cid) || x.name === cname; });
+      var tot = cart.reduce(function(s, i) { return s + i.price * i.qty; }, 0);
+      var inv = {
+        id: Date.now(),
+        date: todayISO(),
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        client: cname,
+        phone: foundCli ? foundCli.phone : "",
+        mode: mode,
+        items: JSON.parse(JSON.stringify(cart)),
+        total: tot,
+        paid: mode === "paid" ? tot : 0
+      };
+      invs.unshift(inv);
+      cart = [];
+      $("client").value = "";
+      $("clientSelect").value = "";
+      save();
+      renderProds(); renderCart(); renderInvs(); renderCredit(); renderRecap();
+      alert(t("alertInvSaved"));
+    };
+
+    function renderInvs() {
+      var box = $("invList"); box.innerHTML = "";
+      invs.forEach(function(inv) {
+        var rem = Math.max(0, inv.total - inv.paid);
+        var card = document.createElement("div"); card.className = "card";
+        var top = document.createElement("div");
+        top.style.display = "flex"; top.style.justifyContent = "space-between"; top.style.marginBottom = "6px";
+        top.innerHTML = "<strong>👤 " + inv.client + "</strong><span class='badge " + (rem <= 0 ? "badge-paid" : "badge-cred") + "'>" + (rem <= 0 ? t("paidBadge") : t("remBadge") + "DH " + rem.toFixed(2)) + "</span>";
+        var meta = document.createElement("div");
+        meta.style.fontSize = "0.85rem"; meta.style.color = "#64748b"; meta.style.marginBottom = "8px";
+        meta.textContent = inv.date + " • " + (inv.time || "") + " | Total: DH " + inv.total.toFixed(2);
+        var btns = document.createElement("div");
+        btns.style.display = "flex"; btns.style.gap = "5px"; btns.style.flexWrap = "wrap";
+
+        var waBtn = document.createElement("button"); waBtn.type = "button"; waBtn.className = "btn btn-s btn-sm"; waBtn.textContent = "📲 WA";
+        waBtn.onclick = function() {
+          var txt = "*" + shop + "*\n👤 " + inv.client + "\n📅 " + inv.date + "\n----------------\n";
+          inv.items.forEach(function(it) { txt += "• " + it.name + " (" + it.qty + "×" + it.price.toFixed(2) + ") = DH " + (it.qty * it.price).toFixed(2) + "\n"; });
+          txt += "----------------\n*Total: DH " + inv.total.toFixed(2) + "*";
+          if (rem > 0) txt += "\n*" + t("remBadge") + "DH " + rem.toFixed(2) + "*";
+          openWA(txt, inv.phone);
+        };
+
+        var prBtn = document.createElement("button"); prBtn.type = "button"; prBtn.className = "btn btn-p btn-sm"; prBtn.textContent = "🖨️ A4";
+        prBtn.onclick = function() { printInvoiceA4(inv); };
+
+        var delBtn = document.createElement("button"); delBtn.type = "button"; delBtn.className = "btn btn-d btn-sm"; delBtn.textContent = "🗑️";
+        delBtn.onclick = function() {
+          if (confirm(t("confirmDelInv"))) {
+            invs = invs.filter(function(x) { return x.id !== inv.id; });
+            save(); renderInvs(); renderCredit(); renderRecap();
+          }
+        };
+
+        btns.appendChild(waBtn); btns.appendChild(prBtn); btns.appendChild(delBtn);
+        card.appendChild(top); card.appendChild(meta); card.appendChild(btns);
+        box.appendChild(card);
+      });
+    }
+
+    function renderCredit() {
+      var box = $("credList"); box.innerHTML = "";
+      var totCred = 0;
+      invs.forEach(function(inv) {
+        var rem = Math.max(0, inv.total - inv.paid);
+        if (rem <= 0) return;
+        totCred += rem;
+        var card = document.createElement("div"); card.className = "card";
+        card.innerHTML = "<div style='display:flex;justify-content:space-between;margin-bottom:6px;'><strong>👤 " + inv.client + "</strong><span class='badge badge-cred'>" + t("remBadge") + "DH " + rem.toFixed(2) + "</span></div>" +
+          "<div style='font-size:0.85rem;color:#64748b;margin-bottom:8px;'>" + inv.date + " | Total: DH " + inv.total.toFixed(2) + " | " + t("paidLabel") + "DH " + inv.paid.toFixed(2) + "</div>";
+        var row = document.createElement("div"); row.style.display = "flex"; row.style.gap = "6px";
+
+        var payB = document.createElement("button"); payB.type = "button"; payB.className = "btn btn-s btn-sm"; payB.style.flex = "1"; payB.textContent = t("payBtn");
+        payB.onclick = function() {
+          var v = parseFloat(prompt(t("promptPay") + inv.client + " ? (Max: " + rem.toFixed(2) + ")", rem.toFixed(2)));
+          if (!isNaN(v) && v > 0) {
+            inv.paid = Math.min(inv.total, inv.paid + v);
+            save(); renderCredit(); renderInvs();
+          }
+        };
+
+        var remB = document.createElement("button"); remB.type = "button"; remB.className = "btn btn-w btn-sm"; remB.style.flex = "1"; remB.textContent = t("remindBtn");
+        remB.onclick = function() {
+          var txt = "السلام عليكم *" + inv.client + "*، تذكير من *" + shop + "* بمبلغ الكريدي المتبقي: *DH " + rem.toFixed(2) + "* (بتاريخ " + inv.date + "). شكراً.";
+          openWA(txt, inv.phone);
+        };
+
+        row.appendChild(payB); row.appendChild(remB);
+        card.appendChild(row); box.appendChild(card);
+      });
+      $("totCredVal").textContent = "DH " + totCred.toFixed(2);
+    }
+
+    function renderRecap() {
+      var d = $("recDate").value || todayISO();
+      var daySum = 0, allSum = 0;
+      var map = {};
+      invs.forEach(function(inv) {
+        allSum += inv.total;
+        if (inv.date === d) {
+          daySum += inv.total;
+          inv.items.forEach(function(it) {
+            var k = it.name + "_" + it.price;
+            if (!map[k]) map[k] = { name: it.name, price: it.price, qty: 0, tot: 0 };
+            map[k].qty += it.qty;
+            map[k].tot += it.qty * it.price;
+          });
+        }
+      });
+      $("daySales").textContent = "DH " + daySum.toFixed(2);
+      $("allSales").textContent = "DH " + allSum.toFixed(2);
+      var tb = $("recProds"); tb.innerHTML = "";
+      var keys = Object.keys(map);
+      if (!keys.length) {
+        tb.innerHTML = "<tr><td colspan='4' style='color:#94a3b8;padding:12px;'>" + t("noSales") + "</td></tr>";
+        return;
+      }
+      keys.forEach(function(k) {
+        var r = map[k];
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td><strong>" + r.name + "</strong></td><td>" + r.price.toFixed(2) + "</td><td>" + r.qty + "</td><td><strong>" + r.tot.toFixed(2) + "</strong></td>";
+        tb.appendChild(tr);
+      });
+    }
+
+    $("recWaBtn").onclick = function() {
+      var d = $("recDate").value || todayISO();
+      var txt = "*" + shop + " — Récap (" + d + ")*\n" + $("tDaySalesLbl").textContent + " *" + $("daySales").textContent + "*\n----------------\n";
+      $("recProds").querySelectorAll("tr").forEach(function(tr) {
+        var tds = tr.querySelectorAll("td");
+        if (tds.length === 4) txt += "• " + tds[0].textContent + " (" + tds[2].textContent + "×" + tds[1].textContent + ") = DH " + tds[3].textContent + "\n";
+      });
+      openWA(txt, "");
+    };
+
+    function buildRecapA4() {
+      var d = $("recDate").value || todayISO();
+      var rowsHtml = "";
+      $("recProds").querySelectorAll("tr").forEach(function(tr) {
+        var tds = tr.querySelectorAll("td");
+        if (tds.length === 4) {
+          rowsHtml += "<tr><td>" + tds[0].textContent + "</td><td>" + tds[1].textContent + "</td><td>" + tds[2].textContent + "</td><td>" + tds[3].textContent + "</td></tr>";
+        }
+      });
+      $("a4").innerHTML = "<div class='a4-head'><h2>" + shop + "</h2><div><strong>Récapitulatif / ملخص</strong><br>" + d + "</div></div>" +
+        "<table><thead><tr><th>" + t("thProd") + "</th><th>" + t("thPrice") + "</th><th>" + t("thQty") + "</th><th>" + t("thTot") + "</th></tr></thead><tbody>" + (rowsHtml || "<tr><td colspan='4'>" + t("noSales") + "</td></tr>") + "</tbody></table>" +
+        "<div class='a4-tot-wrap'><div class='a4-tot-box'><div class='a4-tot-row grand'><span>" + t("daySalesLbl") + "</span><span>" + $("daySales").textContent + "</span></div></div></div>";
+    }
+
+    function printInvoiceA4(inv) {
+      var rem = Math.max(0, inv.total - inv.paid);
+      var rows = inv.items.map(function(it) {
+        return "<tr><td>" + it.name + "</td><td>" + it.price.toFixed(2) + "</td><td>" + it.qty + "</td><td>" + (it.price * it.qty).toFixed(2) + "</td></tr>";
+      }).join("");
+      $("a4").innerHTML = "<div class='a4-head'><h2>" + shop + "</h2><div><strong>FACTURE / فاتورة</strong><br>#" + String(inv.id).slice(-5) + "</div></div>" +
+        "<div class='a4-box'><div><strong>Client:</strong> " + inv.client + "<br><strong>Tel:</strong> " + (inv.phone || "-") + "</div><div><strong>Date:</strong> " + inv.date + "<br><strong>Heure:</strong> " + (inv.time || "") + "</div></div>" +
+        "<table><thead><tr><th>" + t("thProd") + "</th><th>" + t("thPrice") + "</th><th>" + t("thQty") + "</th><th>" + t("thTot") + "</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+        "<div class='a4-tot-wrap'><div class='a4-tot-box'>" +
+        "<div class='a4-tot-row'><span>Total:</span><span>DH " + inv.total.toFixed(2) + "</span></div>" +
+        "<div class='a4-tot-row'><span>" + t("paidLabel") + "</span><span>DH " + inv.paid.toFixed(2) + "</span></div>" +
+        "<div class='a4-tot-row grand'><span>" + t("remBadge") + "</span><span>DH " + rem.toFixed(2) + "</span></div>" +
+        "</div></div>";
+      window.print();
+    }
+
+    $("recPrBtn").onclick = function() { buildRecapA4(); window.print(); };
+    $("recImgBtn").onclick = function() {
+      buildRecapA4();
+      if (typeof html2canvas === "undefined") return window.print();
+      var wrap = $("a4-wrap");
+      wrap.style.left = "0"; wrap.style.zIndex = "-1";
+      html2canvas($("a4"), { scale: 2 }).then(function(canvas) {
+        wrap.style.left = "-9999px";
+        var a = document.createElement("a");
+        a.download = "recap-" + ($("recDate").value || todayISO()) + ".png";
+        a.href = canvas.toDataURL("image/png");
+        a.click();
+      });
+    };
+
+    function renderSet() {
+      var box = $("setProds"); box.innerHTML = "";
+      prods.forEach(function(p) {
+        var r = document.createElement("div"); r.className = "row";
+        var info = document.createElement("div");
+        info.innerHTML = "<strong>" + p.name + "</strong> <small>[" + (p.cat || "عام") + "]</small><br><span style='color:#1546a0;font-weight:bold;'>DH " + Number(p.price).toFixed(2) + "</span>";
+        var acts = document.createElement("div"); acts.style.display = "flex"; acts.style.gap = "5px";
+        var ed = document.createElement("button"); ed.type = "button"; ed.className = "btn btn-w btn-sm"; ed.textContent = "✏️";
+        ed.onclick = function() {
+          $("editId").value = p.id;
+          $("pCat").value = p.cat || "";
+          $("pName").value = p.name;
+          $("pPrice").value = p.price;
+          $("addBtn").textContent = t("updateBtn");
+          $("cancelEditBtn").style.display = "block";
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+        var dl = document.createElement("button"); dl.type = "button"; dl.className = "btn btn-d btn-sm"; dl.textContent = "🗑️";
+        dl.onclick = function() {
+          if (confirm(t("confirmDelProd"))) {
+            prods = prods.filter(function(x) { return x.id !== p.id; });
+            save(); renderCats(); renderProds(); renderSet();
+          }
+        };
+        acts.appendChild(ed); acts.appendChild(dl);
+        r.appendChild(info); r.appendChild(acts);
+        box.appendChild(r);
+      });
+    }
+
+    function resetProdForm() {
+      $("editId").value = "";
+      $("pCat").value = ""; $("pName").value = ""; $("pPrice").value = ""; $("pImg").value = "";
+      $("addBtn").textContent = t("addBtn");
+      $("cancelEditBtn").style.display = "none";
+    }
+    $("cancelEditBtn").onclick = resetProdForm;
+
+    $("addBtn").onclick = function() {
+      var cat = $("pCat").value.trim() || "عام";
+      var name = $("pName").value.trim();
+      var price = parseFloat($("pPrice").value);
+      var eid = $("editId").value;
+      if (!name || isNaN(price) || price < 0) return alert(t("alertNeedProd"));
+
+      function commitProd(imgData) {
+        if (eid) {
+          var existing = prods.find(function(x) { return String(x.id) === String(eid); });
+          if (existing) {
+            existing.cat = cat; existing.name = name; existing.price = price;
+            if (imgData !== null) existing.img = imgData;
+          }
+        } else {
+          prods.push({ id: Date.now(), cat: cat, name: name, price: price, img: imgData || "" });
+        }
+        save(); resetProdForm(); renderCats(); renderProds(); renderSet();
+      }
+
+      var file = $("pImg").files[0];
+      if (file) {
+        var reader = new FileReader();
+        reader.onload = function(e) { commitProd(e.target.result); };
+        reader.readAsDataURL(file);
+      } else {
+        commitProd(null);
+      }
+    };
+
+    $("search").oninput = renderProds;
+    $("langBtn").onclick = function() {
+      lang = lang === "ar" ? "fr" : "ar";
+      localStorage.setItem("pv_lang", lang);
+      applyLang();
+    };
+
+    document.querySelectorAll(".nav button").forEach(function(btn) {
+      btn.onclick = function() {
+        curView = this.getAttribute("data-v");
+        document.querySelectorAll(".view").forEach(function(v) { v.classList.remove("active"); });
+        $(curView).classList.add("active");
+        document.querySelectorAll(".nav button").forEach(function(b) { b.classList.remove("active"); });
+        this.classList.add("active");
+        $("hTitle").textContent = I18N[lang].titles[curView];
+        if (curView === "v-rec") renderRecap();
+        if (curView === "v-cred") renderCredit();
+        if (curView === "v-inv") renderInvs();
+      };
+    });
+
+    applyLang();
+  </script>
+</body>
+</html>
