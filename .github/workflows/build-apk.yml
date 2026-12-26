@@ -31,7 +31,7 @@ jobs:
           npx cap init "PreVente Pro V2" "com.anejar.preventeprov2" --web-dir www
           npx cap add android
 
-      - name: Enable Android PrintManager for A4
+      - name: Enable Android PrintManager cleanly
         run: |
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
           printf '%s\n' \
@@ -61,7 +61,13 @@ jobs:
             '    }, "AndroidPrint");' \
             '  }' \
             '}' > "$MAIN_ACT"
-          sed -i 's/window.print()/if(window.AndroidPrint){window.AndroidPrint.printPage();}else{window.print();}/g' www/index.html
+          python3 -c '
+          p = "www/index.html"
+          s = open(p, encoding="utf-8").read()
+          hook = "<script>window.print = function(){ if(window.AndroidPrint){ window.AndroidPrint.printPage(); } };</script>"
+          s = s.replace("</head>", hook + "\n</head>")
+          open(p, "w", encoding="utf-8").write(s)
+          '
           npx cap sync android
 
       - name: Build Debug APK
@@ -75,3 +81,4 @@ jobs:
         with:
           name: PreVente-Pro-V2-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          
