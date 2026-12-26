@@ -24,46 +24,43 @@ jobs:
 
       - name: Initialize Capacitor Android Project
         run: |
-          mkdir www
+          mkdir -p www
           cp index.html www/index.html
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "PreVente Pro V2" "com.anejar.preventeprov2" --web-dir www
           npx cap add android
 
       - name: Enable Android PrintManager for A4
         run: |
           MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
-          cat << 'EOF' > "$MAIN_ACT"
-          package com.anejar.preventeprov2;
-
-          import android.os.Bundle;
-          import android.content.Context;
-          import android.print.PrintAttributes;
-          import android.print.PrintDocumentAdapter;
-          import android.print.PrintManager;
-          import android.webkit.JavascriptInterface;
-          import android.webkit.WebView;
-          import com.getcapacitor.BridgeActivity;
-
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  WebView webView = getBridge().getWebView();
-                  webView.addJavascriptInterface(new Object() {
-                      @JavascriptInterface
-                      public void printPage() {
-                          runOnUiThread(() -> {
-                              PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
-                              PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("Facture_PreVente");
-                              pm.print("PreVente_A4", adapter, new PrintAttributes.Builder().build());
-                          });
-                      }
-                  }, "AndroidPrint");
-              }
-          }
-          EOF
+          printf '%s\n' \
+            'package com.anejar.preventeprov2;' \
+            'import android.os.Bundle;' \
+            'import android.content.Context;' \
+            'import android.print.PrintAttributes;' \
+            'import android.print.PrintDocumentAdapter;' \
+            'import android.print.PrintManager;' \
+            'import android.webkit.JavascriptInterface;' \
+            'import android.webkit.WebView;' \
+            'import com.getcapacitor.BridgeActivity;' \
+            'public class MainActivity extends BridgeActivity {' \
+            '  @Override' \
+            '  public void onCreate(Bundle savedInstanceState) {' \
+            '    super.onCreate(savedInstanceState);' \
+            '    WebView webView = getBridge().getWebView();' \
+            '    webView.addJavascriptInterface(new Object() {' \
+            '      @JavascriptInterface' \
+            '      public void printPage() {' \
+            '        runOnUiThread(() -> {' \
+            '          PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);' \
+            '          PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("Facture_PreVente");' \
+            '          pm.print("PreVente_A4", adapter, new PrintAttributes.Builder().build());' \
+            '        });' \
+            '      }' \
+            '    }, "AndroidPrint");' \
+            '  }' \
+            '}' > "$MAIN_ACT"
           sed -i 's/window.print()/if(window.AndroidPrint){window.AndroidPrint.printPage();}else{window.print();}/g' www/index.html
           npx cap sync android
 
