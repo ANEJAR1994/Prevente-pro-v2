@@ -1,0 +1,80 @@
+name: Build PreVente Pro V2 APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Initialize Capacitor Android Project
+        run: |
+          mkdir www
+          cp index.html www/index.html
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "PreVente Pro V2" "com.anejar.preventeprov2" --web-dir www
+          npx cap add android
+
+      - name: Enable Android PrintManager for A4
+        run: |
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
+          cat << 'EOF' > "$MAIN_ACT"
+          package com.anejar.preventeprov2;
+
+          import android.os.Bundle;
+          import android.content.Context;
+          import android.print.PrintAttributes;
+          import android.print.PrintDocumentAdapter;
+          import android.print.PrintManager;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebView;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  WebView webView = getBridge().getWebView();
+                  webView.addJavascriptInterface(new Object() {
+                      @JavascriptInterface
+                      public void printPage() {
+                          runOnUiThread(() -> {
+                              PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                              PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter("Facture_PreVente");
+                              pm.print("PreVente_A4", adapter, new PrintAttributes.Builder().build());
+                          });
+                      }
+                  }, "AndroidPrint");
+              }
+          }
+          EOF
+          sed -i 's/window.print()/if(window.AndroidPrint){window.AndroidPrint.printPage();}else{window.print();}/g' www/index.html
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PreVente-Pro-V2-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
